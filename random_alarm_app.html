@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Alarm App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(118, 75, 162, 0.4);
+        }
+
+        .stop-btn {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .stop-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .next-alarm {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .alarm-active {
+            animation: pulse 1s infinite;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            }
+            50% {
+                transform: scale(1.02);
+                box-shadow: 0 25px 70px rgba(255, 107, 107, 0.5);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            }
+        }
+
+        .alarm-log {
+            margin-top: 20px;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .test-alarm-btn {
+            background: #4CAF50;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .test-alarm-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="alarmContainer">
+        <h1>🔔 Random Alarm</h1>
+        
+        <div class="control-group">
+            <label>Alarm Mode:</label>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <label style="flex: 1; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; text-align: center;">
+                    <input type="radio" name="mode" value="interval" checked onchange="toggleMode()"> 
+                    Random Interval
+                </label>
+                <label style="flex: 1; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; text-align: center;">
+                    <input type="radio" name="mode" value="daily" onchange="toggleMode()"> 
+                    Daily Count
+                </label>
+            </div>
+        </div>
+
+        <div id="intervalControls">
+            <div class="control-group">
+                <label for="minMinutes">Minimum wait time (minutes):</label>
+                <input type="number" id="minMinutes" value="1" min="0.1" step="0.1">
+            </div>
+            
+            <div class="control-group">
+                <label for="maxMinutes">Maximum wait time (minutes):</label>
+                <input type="number" id="maxMinutes" value="5" min="0.1" step="0.1">
+            </div>
+        </div>
+
+        <div id="dailyControls" style="display: none;">
+            <div class="control-group">
+                <label for="alarmsPerDay">Number of alarms in 24 hours:</label>
+                <input type="number" id="alarmsPerDay" value="10" min="1" max="100">
+            </div>
+            
+            <div class="control-group">
+                <label for="startTime">Start time (24-hour format):</label>
+                <input type="time" id="startTime" value="08:00" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+            </div>
+            
+            <div class="control-group">
+                <label for="endTime">End time (24-hour format):</label>
+                <input type="time" id="endTime" value="22:00" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <label for="alarmDuration">Alarm duration (seconds):</label>
+            <input type="number" id="alarmDuration" value="5" min="1" max="30">
+        </div>
+        
+        <div class="button-group">
+            <button class="start-btn" id="startBtn" onclick="startRandomAlarm()">Start Random Alarms</button>
+            <button class="stop-btn" id="stopBtn" onclick="stopRandomAlarm()" disabled>Stop</button>
+        </div>
+        
+        <button class="test-alarm-btn" onclick="testAlarm()">Test Alarm Sound</button>
+        
+        <div class="status status-inactive" id="status">
+            Status: Inactive
+            <div class="next-alarm" id="nextAlarm"></div>
+        </div>
+        
+        <div class="alarm-log" id="alarmLog">
+            <div class="log-entry">No alarms yet...</div>
+        </div>
+    </div>
+
+    <script>
+        let alarmTimeout = null;
+        let isActive = false;
+        let alarmSound = null;
+        let nextAlarmTime = null;
+        let countdownInterval = null;
+        let currentMode = 'interval';
+        let scheduledAlarms = [];
+        let completedAlarms = 0;
+
+        // Create audio context for generating alarm sound
+        function createAlarmSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            return function playAlarm(duration) {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Create a warbling alarm sound
+                oscillator.frequency.value = 800;
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.5);
+                oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 1);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+                
+                return oscillator;
+            };
+        }
+
+        // Initialize alarm sound
+        alarmSound = createAlarmSound();
+
+        function toggleMode() {
+            const intervalControls = document.getElementById('intervalControls');
+            const dailyControls = document.getElementById('dailyControls');
+            const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+            
+            currentMode = selectedMode;
+            
+            if (selectedMode === 'interval') {
+                intervalControls.style.display = 'block';
+                dailyControls.style.display = 'none';
+            } else {
+                intervalControls.style.display = 'none';
+                dailyControls.style.display = 'block';
+            }
+        }
+
+        function startRandomAlarm() {
+            if (currentMode === 'interval') {
+                startIntervalMode();
+            } else {
+                startDailyMode();
+            }
+        }
+
+        function startIntervalMode() {
+            const minMinutes = parseFloat(document.getElementById('minMinutes').value);
+            const maxMinutes = parseFloat(document.getElementById('maxMinutes').value);
+            
+            if (minMinutes >= maxMinutes) {
+                alert('Maximum time must be greater than minimum time!');
+                return;
+            }
+            
+            isActive = true;
+            updateUI();
+            scheduleNextAlarm(minMinutes, maxMinutes);
+            logEvent('Random interval alarms activated');
+        }
+
+        function startDailyMode() {
+            const alarmsPerDay = parseInt(document.getElementById('alarmsPerDay').value);
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            
+            // Parse times
+            const [startHour, startMin] = startTime.split(':').map(Number);
+            const [endHour, endMin] = endTime.split(':').map(Number);
+            
+            // Calculate time window in minutes
+            let startMinutes = startHour * 60 + startMin;
+            let endMinutes = endHour * 60 + endMin;
+            
+            // Handle case where end time is next day
+            if (endMinutes <= startMinutes) {
+                endMinutes += 24 * 60;
+            }
+            
+            const windowMinutes = endMinutes - startMinutes;
+            
+            // Generate random times within the window
+            scheduledAlarms = [];
+            completedAlarms = 0;
+            
+            for (let i = 0; i < alarmsPerDay; i++) {
+                const randomMinutes = Math.random() * windowMinutes;
+                const alarmMinutes = (startMinutes + randomMinutes) % (24 * 60);
+                
+                const alarmHour = Math.floor(alarmMinutes / 60);
+                const alarmMin = Math.floor(alarmMinutes % 60);
+                
+                // Create date object for today or tomorrow
+                const now = new Date();
+                const alarmTime = new Date();
+                alarmTime.setHours(alarmHour, alarmMin, Math.floor(Math.random() * 60), 0);
+                
+                // If alarm time has passed today, schedule for tomorrow
+                if (alarmTime <= now) {
+                    alarmTime.setDate(alarmTime.getDate() + 1);
+                }
+                
+                scheduledAlarms.push(alarmTime);
+            }
+            
+            // Sort alarms by time
+            scheduledAlarms.sort((a, b) => a - b);
+            
+            isActive = true;
+            updateUI();
+            scheduleNextDailyAlarm();
+            
+            logEvent(`Daily mode activated: ${alarmsPerDay} alarms scheduled`);
+            
+            // Show all scheduled times
+            const times = scheduledAlarms.map(time => time.toLocaleTimeString()).join(', ');
+            logEvent(`Scheduled times: ${times.substring(0, 100)}${times.length > 100 ? '...' : ''}`);
+        }
+
+        function scheduleNextDailyAlarm() {
+            if (!isActive || scheduledAlarms.length === 0) {
+                if (isActive && completedAlarms > 0) {
+                    // All alarms completed, restart for next day
+                    logEvent('All alarms completed. Restarting schedule...');
+                    startDailyMode();
+                }
+                return;
+            }
+            
+            const nextAlarm = scheduledAlarms[0];
+            const now = new Date();
+            const delayMs = nextAlarm - now;
+            
+            nextAlarmTime = nextAlarm;
+            updateCountdown();
+            
+            // Clear any existing timeout
+            if (alarmTimeout) {
+                clearTimeout(alarmTimeout);
+            }
+            
+            // Schedule the alarm
+            alarmTimeout = setTimeout(() => {
+                triggerAlarm();
+                completedAlarms++;
+                scheduledAlarms.shift(); // Remove completed alarm
+                
+                // Update status with remaining alarms
+                const remainingDiv = document.getElementById('nextAlarm');
+                if (remainingDiv && scheduledAlarms.length > 0) {
+                    remainingDiv.innerHTML += `<br>Remaining alarms today: ${scheduledAlarms.length}`;
+                }
+                
+                scheduleNextDailyAlarm();
+            }, delayMs);
+        }
+
+        function scheduleNextAlarm(minMinutes, maxMinutes) {
+            if (!isActive) return;
+            
+            // Calculate random delay in milliseconds
+            const randomMinutes = Math.random() * (maxMinutes - minMinutes) + minMinutes;
+            const delayMs = randomMinutes * 60 * 1000;
+            
+            // Set next alarm time
+            nextAlarmTime = new Date(Date.now() + delayMs);
+            updateCountdown();
+            
+            // Clear any existing timeout
+            if (alarmTimeout) {
+                clearTimeout(alarmTimeout);
+            }
+            
+            // Schedule the alarm
+            alarmTimeout = setTimeout(() => {
+                triggerAlarm();
+                scheduleNextAlarm(minMinutes, maxMinutes);
+            }, delayMs);
+        }
+
+        function triggerAlarm() {
+            const duration = parseInt(document.getElementById('alarmDuration').value);
+            
+            // Visual feedback
+            const container = document.getElementById('alarmContainer');
+            container.classList.add('alarm-active');
+            
+            // Play sound
+            alarmSound(duration);
+            
+            // Show notification if supported
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("Random Alarm!", {
+                    body: "Your random alarm is going off!",
+                    icon: "🔔"
+                });
+            }
+            
+            // Log the alarm
+            logEvent(`Alarm triggered at ${new Date().toLocaleTimeString()}`);
+            
+            // Remove visual feedback after duration
+            setTimeout(() => {
+                container.classList.remove('alarm-active');
+            }, duration * 1000);
+        }
+
+        function stopRandomAlarm() {
+            isActive = false;
+            scheduledAlarms = [];
+            completedAlarms = 0;
+            
+            if (alarmTimeout) {
+                clearTimeout(alarmTimeout);
+                alarmTimeout = null;
+            }
+            
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            
+            nextAlarmTime = null;
+            updateUI();
+            logEvent('Alarms deactivated');
+        }
+
+        function updateUI() {
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const status = document.getElementById('status');
+            const nextAlarmDiv = document.getElementById('nextAlarm');
+            
+            if (isActive) {
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                status.className = 'status status-active';
+                const modeText = currentMode === 'interval' ? 'Random Interval' : 'Daily Schedule';
+                status.innerHTML = `Status: Active (${modeText})<div class="next-alarm" id="nextAlarm"></div>`;
+                
+                // Start countdown updates
+                if (countdownInterval) {
+                    clearInterval(countdownInterval);
+                }
+                countdownInterval = setInterval(updateCountdown, 1000);
+            } else {
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                status.className = 'status status-inactive';
+                status.innerHTML = 'Status: Inactive<div class="next-alarm" id="nextAlarm"></div>';
+            }
+        }
+
+        function updateCountdown() {
+            const nextAlarmDiv = document.getElementById('nextAlarm');
+            if (nextAlarmTime && isActive) {
+                const remaining = Math.max(0, nextAlarmTime - Date.now());
+                const hours = Math.floor(remaining / 3600000);
+                const minutes = Math.floor((remaining % 3600000) / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                
+                let countdownText = 'Next alarm in: ';
+                if (hours > 0) {
+                    countdownText += `${hours}h ${minutes}m ${seconds}s`;
+                } else {
+                    countdownText += `${minutes}m ${seconds}s`;
+                }
+                
+                if (currentMode === 'daily' && scheduledAlarms.length > 0) {
+                    countdownText += `<br>Remaining alarms today: ${scheduledAlarms.length}`;
+                    countdownText += `<br>Next at: ${nextAlarmTime.toLocaleTimeString()}`;
+                }
+                
+                nextAlarmDiv.innerHTML = countdownText;
+            } else {
+                nextAlarmDiv.textContent = '';
+            }
+        }
+
+        function testAlarm() {
+            const duration = parseInt(document.getElementById('alarmDuration').value);
+            
+            // Visual feedback
+            const container = document.getElementById('alarmContainer');
+            container.classList.add('alarm-active');
+            
+            // Play sound
+            alarmSound(duration);
+            
+            // Remove visual feedback after duration
+            setTimeout(() => {
+                container.classList.remove('alarm-active');
+            }, duration * 1000);
+            
+            logEvent('Test alarm triggered');
+        }
+
+        function logEvent(message) {
+            const logDiv = document.getElementById('alarmLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+            
+            // Remove "No alarms yet..." message if it exists
+            if (logDiv.children[0].textContent === 'No alarms yet...') {
+                logDiv.innerHTML = '';
+            }
+            
+            logDiv.insertBefore(entry, logDiv.firstChild);
+            
+            // Keep only last 10 entries
+            while (logDiv.children.length > 10) {
+                logDiv.removeChild(logDiv.lastChild);
+            }
+        }
+
+        // Request notification permission on load
+        if ("Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission();
+        }
+    </script>
+</body>
+</html>
